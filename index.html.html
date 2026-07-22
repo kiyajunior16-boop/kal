@@ -1,0 +1,249 @@
+﻿<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>የቃልኪዳን አስማታዊ አበባ - ተንቀሳቃሽ መልእክቶች</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #030303;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Nyala', 'Abyssinica SIL', 'Segoe UI', sans-serif;
+        }
+        canvas {
+            background-color: #000;
+            box-shadow: 0 0 50px rgba(255, 0, 100, 0.25);
+            border-radius: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="flowerCanvas" width="750" height="750"></canvas>
+
+    <script>
+        const canvas = document.getElementById('flowerCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2 - 80; 
+
+        let step = 0;
+        const totalSteps = 150;
+        let flowerFinished = false;
+
+        let pulseScale = 1;
+        let time = 0;
+
+        const hearts = [];
+
+        // አስቂኝ መልእክቶች ዝርዝር
+        const funnyMessages = [
+            "በዚህ አበባ 1M ፎሎወር ካላገኘሽ ጥፋቱ የኔ አይደለም! 🤣",
+            "ይህንን አስማት አይተሽ ፎሎ ካላደረግሽ ፌክ ነሽ! 😜",
+            "ፎሎወርሽን ለማሳደግ ስትይ የተደረገ ታላቅ ተጋድሎ! 💀",
+            "እስቲ በዚህ ካልጨመረ በምን ሊጨምር ነው? ታዘብኩሽ! 😂",
+            "ቃልኪዳን ሆይ... ፎሎወር ይምጣ እንጂ አበባማ ሁሌም ይፈካል! 🌹"
+        ];
+        
+        // የመልእክቱ እንቅስቃሴ ተለዋዋጮች (Floating Message Variables)
+        let msgX = centerX;
+        let msgY = centerY + 380;
+        let msgOpacity = 0;
+        let msgTargetY = centerY + 380;
+        let currentMessageIndex = 0;
+        let messageState = "appear"; // appear, hold, disappear
+        let stateTimer = 0;
+
+        class Heart {
+            constructor() {
+                this.x = centerX + (Math.random() * 260 - 130);
+                this.y = centerY + 210;
+                this.size = Math.random() * 8 + 5;
+                this.speedY = Math.random() * 1.5 + 0.5;
+                this.speedX = Math.random() * 1 - 0.5;
+                this.opacity = 1;
+                this.color = `hsl(${Math.random() * 30 + 340}, 100%, 65%)`;
+            }
+            update() {
+                this.y -= this.speedY;
+                this.x += this.speedX;
+                this.opacity -= 0.008;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.bezierCurveTo(this.x - this.size/2, this.y - this.size/2, this.x - this.size, this.y + this.size/3, this.x, this.y + this.size);
+                ctx.bezierCurveTo(this.x + this.size, this.y + this.size/3, this.x + this.size/2, this.y - this.size/2, this.x, this.y);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // አዲስ ቦታ እና መልእክት መምረጫ ፈንክሽን
+        function resetFloatingMessage() {
+            currentMessageIndex = (currentMessageIndex + 1) % funnyMessages.length;
+            // መልእክቱ በግራ ወይም በቀኝ በራቀ ቦታ ይጀምራል
+            msgX = centerX + (Math.random() * 160 - 80); 
+            // የታችኛው ክፍል ላይ ቦታውን በየጊዜው ይቀያይራል
+            msgY = centerY + 430; 
+            msgTargetY = centerY + 370 + (Math.random() * 30); 
+            msgOpacity = 0;
+            messageState = "appear";
+            stateTimer = 0;
+        }
+
+        function mainLoop() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.08)"; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            time += 0.03;
+
+            if (flowerFinished) {
+                pulseScale = 1 + Math.sin(time * 2) * 0.04;
+                
+                // የመልእክቶቹ የመንቀሳቀሻ ሎጂክ (Motion Logic)
+                if (messageState === "appear") {
+                    msgOpacity += 0.03;
+                    msgY -= 0.5; // ቀስ እያለ ወደ ላይ ይንሳፈፋል
+                    if (msgOpacity >= 1) {
+                        msgOpacity = 1;
+                        messageState = "hold";
+                    }
+                } else if (messageState === "hold") {
+                    msgY -= 0.2; // በቆይታውም መጠነኛ እንቅስቃሴ ያሳያል
+                    stateTimer += 1;
+                    if (stateTimer > 120) { // ለ 2 ሰከንድ ይቆያል
+                        messageState = "disappear";
+                    }
+                } else if (messageState === "disappear") {
+                    msgOpacity -= 0.03;
+                    msgY -= 0.5;
+                    if (msgOpacity <= 0) {
+                        resetFloatingMessage();
+                    }
+                }
+            }
+
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.scale(pulseScale, pulseScale);
+
+            let limit = flowerFinished ? totalSteps : step;
+            let currentAngle = 0;
+
+            for (let i = 0; i < limit; i++) {
+                ctx.save();
+                ctx.rotate(currentAngle);
+
+                let size = 210 - (i * 1.2);
+                if (size < 0) size = 0;
+
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(size / 2, size / 2, size, size / 3, 0, size);
+                ctx.bezierCurveTo(-size, size / 3, -size / 2, size / 2, 0, 0);
+
+                let hueShift = flowerFinished ? Math.sin(time + i * 0.05) * 15 : 0;
+                let gradient = ctx.createRadialGradient(0, 0, 5, 0, size, size);
+                gradient.addColorStop(0, `hsl(${50 + hueShift}, 100%, 55%)`);   
+                gradient.addColorStop(0.4, `hsl(${0 + hueShift}, 100%, 50%)`);  
+                gradient.addColorStop(1, `hsl(${330 + hueShift}, 100%, 25%)`); 
+
+                ctx.fillStyle = gradient;
+                ctx.fill();
+
+                ctx.strokeStyle = `rgba(255, ${200 + Math.sin(time)*55}, 0, 0.15)`;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                ctx.restore();
+                currentAngle += (18.2 * Math.PI) / 180;
+            }
+            ctx.restore();
+
+            if (!flowerFinished) {
+                step += 1;
+                if (step >= totalSteps) flowerFinished = true;
+            }
+
+            if (flowerFinished) {
+                if (Math.random() < 0.15) {
+                    hearts.push(new Heart());
+                }
+                for (let h = hearts.length - 1; h >= 0; h--) {
+                    hearts[h].update();
+                    hearts[h].draw();
+                    if (hearts[h].opacity <= 0) {
+                        hearts.splice(h, 1);
+                    }
+                }
+            }
+
+            drawCenterAndUI();
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        function drawCenterAndUI() {
+            ctx.save();
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = "gold";
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 22, 0, 2 * Math.PI);
+            ctx.fillStyle = "#ffcc00";
+            ctx.fill();
+            ctx.restore();
+
+            // የቃልኪዳን ስም
+            ctx.save();
+            ctx.fillStyle = "white";
+            ctx.shadowBlur = 15 + Math.sin(time * 3) * 8;
+            ctx.shadowColor = "#ff0055"; 
+            ctx.font = "bold 38px 'Nyala', 'Abyssinica SIL', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("ቃልኪዳን 🌹", centerX, centerY + 250);
+            ctx.restore();
+
+            if (flowerFinished) {
+                // የኢንስታግራም እና ቲክቶክ ዩዘርኔም
+                ctx.save();
+                ctx.font = "bold 22px 'Segoe UI', Arial, sans-serif";
+                ctx.textAlign = "center";
+                
+                ctx.fillStyle = "#00f0ff";
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "#00f0ff";
+                ctx.fillText("📸 IG: @iz_kal_kidan", centerX, centerY + 300);
+
+                ctx.fillStyle = "#ff007f";
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "#ff007f";
+                ctx.fillText("🎵 TT: @kal_2712", centerX, centerY + 340);
+                ctx.restore();
+
+                // ተንሳፋፊ አስቂኝ መልእክቶች (Floating Live Motion Effect)
+                ctx.save();
+                ctx.globalAlpha = msgOpacity;
+                ctx.fillStyle = "#fff";
+                ctx.font = "italic 23px 'Nyala', 'Abyssinica SIL', sans-serif";
+                ctx.textAlign = "center";
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = "#ffcc00"; // ቢጫ ፍካት በመልእክቶቹ ዙሪያ
+                ctx.fillText(funnyMessages[currentMessageIndex], msgX, msgY);
+                ctx.restore();
+            }
+        }
+
+        mainLoop();
+    </script>
+</body>
+</html>
